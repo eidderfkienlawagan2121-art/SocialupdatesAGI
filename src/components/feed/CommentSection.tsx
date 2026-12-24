@@ -1,7 +1,8 @@
 "use client";
 
+import Avatar from "@/components/Avatar";
 import { useEffect, useState } from "react";
-import { formatWhen, initials, type CommentDTO } from "@/lib/post-meta";
+import { formatWhen, type CommentDTO } from "@/lib/post-meta";
 
 type Props = {
   postId: string;
@@ -86,14 +87,12 @@ export default function CommentSection({ postId, canComment, autoFocus, onCountC
         <ul className="space-y-3">
           {comments.map((c) => (
             <li key={c.id} className="flex gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-semibold text-emerald-800">
-                {initials(c.author.fullName)}
-              </div>
+              <Avatar userId={c.author.id} name={c.author.fullName} className="h-8 w-8 bg-emerald-100 text-xs text-emerald-800" />
               <div className="min-w-0 flex-1 rounded-xl bg-slate-50 px-3 py-2">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="text-sm font-semibold text-emerald-950">
                     {c.author.fullName}
-                    {c.author.position && <span className="ml-1.5 text-xs font-normal text-slate-500">{c.author.position}</span>}
+                    <span className="ml-1.5 text-xs font-normal text-slate-500">{[c.author.department, c.author.role].filter(Boolean).join(" · ")}</span>
                   </p>
                   {c.canDelete && (
                     <button onClick={() => (confirmId === c.id ? remove(c.id) : setConfirmId(c.id))} onBlur={() => setConfirmId(null)} className="text-xs text-slate-400 hover:text-red-600">

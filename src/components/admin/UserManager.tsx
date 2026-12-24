@@ -1,10 +1,10 @@
 "use client";
 
+import Avatar from "@/components/Avatar";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ROLE_LABEL } from "@/lib/permissions";
 import { ROLE_OPTIONS, type DepartmentOption, type RoleOption, type UserDTO } from "@/lib/user-meta";
-import { initials } from "@/lib/post-meta";
 
 type Props = { users: UserDTO[]; departments: DepartmentOption[]; currentUserId: string };
 type Editing = { mode: "create" } | { mode: "edit"; user: UserDTO } | null;
@@ -42,7 +42,7 @@ export default function UserManager({ users, departments, currentUserId }: Props
       if (statusFilter === "active" && !u.isActive) return false;
       if (statusFilter === "inactive" && u.isActive) return false;
       if (!term) return true;
-      return [u.fullName, u.email, u.employeeId, u.position ?? "", u.departmentName ?? ""].some((v) => v.toLowerCase().includes(term));
+      return [u.fullName, u.email, u.employeeId, u.departmentName ?? "", ROLE_LABEL[u.role]].some((v) => v.toLowerCase().includes(term));
     });
   }, [users, q, roleFilter, statusFilter]);
 
@@ -88,7 +88,7 @@ export default function UserManager({ users, departments, currentUserId }: Props
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, ID or position" className={`${field} min-w-0 flex-1 sm:max-w-xs`} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, ID, department or role" className={`${field} min-w-0 flex-1 sm:max-w-xs`} />
         <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value as "" | RoleOption)} className={`${field} w-auto`}>
           <option value="">All roles</option>
           {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
@@ -112,16 +112,14 @@ export default function UserManager({ users, departments, currentUserId }: Props
           <ul className="divide-y divide-emerald-900/10">
             {filtered.map((u) => (
               <li key={u.id} className={`flex flex-wrap items-center gap-3 p-4 ${u.isActive ? "" : "bg-slate-50"}`}>
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${u.isActive ? "bg-emerald-700 text-white" : "bg-slate-300 text-slate-600"}`}>
-                  {initials(u.fullName)}
-                </div>
+                <Avatar userId={u.id} name={u.fullName} className={`h-11 w-11 text-sm ${u.isActive ? "bg-emerald-700 text-white" : "bg-slate-300 text-slate-600"}`} />
                 <div className="min-w-0 flex-1 basis-56">
                   <p className="truncate text-sm font-semibold text-emerald-950">
                     {u.fullName}
                     {u.id === currentUserId && <span className="ml-1.5 text-xs font-normal text-slate-400">(you)</span>}
                   </p>
                   <p className="truncate text-xs text-slate-500">{u.email} · {u.employeeId}</p>
-                  <p className="truncate text-xs text-slate-500">{[u.position, u.departmentName].filter(Boolean).join(" · ") || "No position set"}</p>
+                  <p className="truncate text-xs text-slate-500">{u.departmentName ?? "No department"}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ROLE_STYLE[u.role]}`}>{ROLE_LABEL[u.role]}</span>
@@ -152,6 +150,7 @@ export default function UserManager({ users, departments, currentUserId }: Props
         <UserForm
           key={editing.mode === "edit" ? editing.user.id : "new"}
           editing={editing}
+          takenEmails={users.map((u) => u.email.toLowerCase())}
           departments={departments}
           onClose={() => setEditing(null)}
           onSaved={(result) => {
@@ -191,7 +190,26 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
-function UserForm({ editing, departments, onClose, onSaved }: {
+// "Juan Dela Cruz" becomes juan.dela.cruz@atlanticgrains.com (a number is added if already used).
+function emailFor(name: string, taken: string[]) {
+  const base = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, ".");
+  if (!base) return "";
+  let email = `${base}@atlanticgrains.com`;
+  for (let n = 2; taken.includes(email); n++) email = `${base}${n}@atlanticgrains.com`;
+  return email;
+}
+
+// Random 14-character password; look-alike characters are left out.
+function newTempPassword() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const random = crypto.getRandomValues(new Uint32Array(12));
+  const digit = 2 + (crypto.getRandomValues(new Uint32Array(1))[0]! % 8);
+  return `A${Array.from(random, (n) => chars[n % chars.length]).join("")}${digit}`;
+}
+
+function UserForm({ editing, departments, takenEmails, onClose, onSaved }: {
+  takenEmails: string[];
   editing: NonNullable<Editing>;
   departments: DepartmentOption[];
   onClose: () => void;
@@ -201,11 +219,12 @@ function UserForm({ editing, departments, onClose, onSaved }: {
   const [fullName, setFullName] = useState(user?.fullName ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [employeeId, setEmployeeId] = useState(user?.employeeId ?? "");
-  const [position, setPosition] = useState(user?.position ?? "");
   const [departmentId, setDepartmentId] = useState<string>(user?.departmentId ? String(user.departmentId) : "");
   const [role, setRole] = useState<RoleOption>(user?.role ?? "EMPLOYEE");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [emailEdited, setEmailEdited] = useState(false);
+  const [tempPassword, setTempPassword] = useState(() => (user ? "" : newTempPassword()));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -214,10 +233,9 @@ function UserForm({ editing, departments, onClose, onSaved }: {
     try {
       const body = {
         fullName,
-        position,
         departmentId: departmentId ? Number(departmentId) : null,
         role,
-        ...(user ? {} : { email, employeeId }),
+        ...(user ? {} : { email, employeeId, tempPassword }),
       };
       const res = await fetch(user ? `/api/users/${user.id}` : "/api/users", {
         method: user ? "PATCH" : "POST",
@@ -238,21 +256,29 @@ function UserForm({ editing, departments, onClose, onSaved }: {
     <Modal title={user ? "Edit account" : "Add user"} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
         <label className="block text-xs font-medium text-slate-600">Full name
-          <input value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} className={`${field} mt-1`} />
+          <input value={fullName} onChange={(e) => {
+            setFullName(e.target.value);
+            if (!user && !emailEdited) setEmail(emailFor(e.target.value, takenEmails));
+          }} maxLength={120} className={`${field} mt-1`} />
         </label>
         {!user && (
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-xs font-medium text-slate-600">Email
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} className={`${field} mt-1`} />
+              <input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setEmailEdited(e.target.value !== ""); }} maxLength={254} className={`${field} mt-1`} />
             </label>
             <label className="block text-xs font-medium text-slate-600">Employee ID
               <input value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} maxLength={32} placeholder="AG-0004" className={`${field} mt-1`} />
             </label>
           </div>
         )}
-        <label className="block text-xs font-medium text-slate-600">Position
-          <input value={position} onChange={(e) => setPosition(e.target.value)} maxLength={120} className={`${field} mt-1`} />
-        </label>
+        {!user && (
+          <label className="block text-xs font-medium text-slate-600">Temporary password
+            <span className="mt-1 flex gap-2">
+              <input value={tempPassword} onChange={(e) => setTempPassword(e.target.value)} maxLength={128} autoComplete="off" className={`${field} font-mono`} />
+              <button type="button" onClick={() => setTempPassword(newTempPassword())} className="shrink-0 rounded-lg px-3 text-sm text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-50">New</button>
+            </span>
+          </label>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-xs font-medium text-slate-600">Department
             <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className={`${field} mt-1`}>

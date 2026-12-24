@@ -48,7 +48,7 @@ export default async function AccessPage() {
           <div><dt className="text-slate-500">Employee ID</dt><dd className="font-medium">{user.employeeId}</dd></div>
           <div><dt className="text-slate-500">Email</dt><dd className="font-medium break-all">{user.email}</dd></div>
           <div><dt className="text-slate-500">Department</dt><dd className="font-medium">{user.department ?? "Not set"}</dd></div>
-          <div><dt className="text-slate-500">Position</dt><dd className="font-medium">{user.position ?? "Not set"}</dd></div>
+          <div><dt className="text-slate-500">Department</dt><dd className="font-medium">{user.department ?? "Not set"}</dd></div>
           <div><dt className="text-slate-500">Role</dt><dd className="font-medium">{ROLE_LABEL[user.role]}</dd></div>
         </dl>
       </aside>

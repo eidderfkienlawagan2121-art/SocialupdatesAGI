@@ -1,3 +1,4 @@
+import Avatar from "@/components/Avatar";
 import Link from "next/link";
 import { Suspense } from "react";
 import Brand from "@/components/Brand";
@@ -8,7 +9,6 @@ import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/guards";
 import { unreadNotification } from "@/lib/notifications";
 import { can, ROLE_LABEL } from "@/lib/permissions";
-import { initials } from "@/lib/post-meta";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePageUser();
@@ -29,9 +29,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link href={`/people/${user.id}`} className="hidden items-center gap-2.5 text-right hover:opacity-90 sm:flex">
               <div>
                 <p className="text-sm font-medium leading-tight">{user.fullName}</p>
-                <p className="text-xs text-emerald-100/80">{user.position ?? user.employeeId}</p>
+                <p className="text-xs text-emerald-100/80">{user.department ?? user.employeeId}</p>
               </div>
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-700 text-xs font-semibold ring-2 ring-lime-300/60">{initials(user.fullName)}</span>
+              <Avatar userId={user.id} name={user.fullName} className="h-9 w-9 bg-emerald-700 text-xs ring-2 ring-lime-300/60" />
             </Link>
             <span className="rounded-full bg-lime-400/20 px-2.5 py-1 text-xs font-semibold text-lime-200 ring-1 ring-lime-300/30">
               {ROLE_LABEL[user.role]}

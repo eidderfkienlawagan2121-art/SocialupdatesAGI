@@ -32,7 +32,7 @@ export const POST = withApi(async (req) => {
     if (!dept) throw new ApiError(400, "Unknown department.");
   }
 
-  const tempPassword = generateTempPassword();
+  const tempPassword = input.tempPassword ?? generateTempPassword();
   const created = await db.user.create({
     data: {
       employeeId: input.employeeId,

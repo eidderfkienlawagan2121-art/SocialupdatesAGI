@@ -59,14 +59,17 @@ export const POST = withApi(async (req) => {
     isImportant: text("isImportant") === "true",
   });
 
-  const needsApproval = !can(user, "post:approve");
-  if (needsApproval && input.type !== "POST") throw new ApiError(403, "You can only submit regular posts.");
+  const canApprove = can(user, "post:approve");
+  if (!canApprove && input.type !== "POST") throw new ApiError(403, "You can only submit regular posts.");
 
   const departmentId = Number(form.get("departmentId") || 0) || null;
   if (departmentId) {
     if (!can(user, "post:approve") && departmentId !== user.departmentId) throw new ApiError(403, "You can only post to your own department.");
     if (!(await db.department.findUnique({ where: { id: departmentId } }))) throw new ApiError(400, "Unknown department.");
   }
+
+  // Posts to the author's own department publish right away. Posts for everyone still need approval.
+  const needsApproval = !canApprove && !(departmentId && departmentId === user.departmentId);
 
   const category = input.category ?? (input.type === "POST" ? undefined : "GENERAL");
   const saved = await saveUploads(files);

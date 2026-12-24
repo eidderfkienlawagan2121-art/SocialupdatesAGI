@@ -1,14 +1,14 @@
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "./db";
-import { can } from "./permissions";
+import { can, ROLE_LABEL } from "./permissions";
 import { audience } from "./post-access";
 import type { SessionUser } from "./session";
 import type { CommentDTO } from "./post-meta";
 import { CATEGORIES, POST_TYPES, type CategoryName, type PostDTO, type PostTypeName } from "./post-meta";
 
 export const postInclude = {
-  author: { include: { department: true } },
+  author: { include: { department: true, role: true } },
   department: true,
   media: { orderBy: { position: "asc" } },
   likes: { select: { userId: true } },
@@ -36,7 +36,7 @@ export function toDTO(row: PostRow, user: SessionUser): PostDTO {
     author: {
       id: row.author.id,
       fullName: row.author.fullName,
-      position: row.author.position,
+      role: ROLE_LABEL[row.author.role.name],
       department: row.author.department?.name ?? null,
     },
     media: row.media.map((m) => ({ id: m.id, kind: m.kind })),
@@ -134,7 +134,7 @@ export const commentSchema = z.object({
 
 export const pinSchema = z.object({ pinned: z.boolean() });
 
-export const commentInclude = { author: true } satisfies Prisma.CommentInclude;
+export const commentInclude = { author: { include: { department: true, role: true } } } satisfies Prisma.CommentInclude;
 type CommentRow = Prisma.CommentGetPayload<{ include: typeof commentInclude }>;
 
 export function toCommentDTO(row: CommentRow, user: SessionUser): CommentDTO {
@@ -142,7 +142,7 @@ export function toCommentDTO(row: CommentRow, user: SessionUser): CommentDTO {
     id: row.id,
     body: row.body,
     createdAt: row.createdAt.toISOString(),
-    author: { id: row.author.id, fullName: row.author.fullName, position: row.author.position },
+    author: { id: row.author.id, fullName: row.author.fullName, role: ROLE_LABEL[row.author.role.name], department: row.author.department?.name ?? null },
     // Developer and Admin can delete any comment; Employee cannot delete (they cannot comment either).
     canDelete: can({ id: user.id, role: user.role }, "comment:delete"),
   };

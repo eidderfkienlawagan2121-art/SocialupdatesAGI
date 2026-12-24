@@ -1,15 +1,16 @@
 "use client";
 
+import Avatar from "@/components/Avatar";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ACCEPT_ATTR, CATEGORIES, CATEGORY_LABEL, MAX_FILES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES,
-  POST_TYPES, TYPE_LABEL, initials, type CategoryName, type PostTypeName,
+  POST_TYPES, TYPE_LABEL, type CategoryName, type PostTypeName,
 } from "@/lib/post-meta";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
-export default function Composer({ authorName, needsApproval, departments }: { authorName: string; needsApproval?: boolean; departments: { id: number; name: string }[] }) {
+export default function Composer({ authorId, authorName, needsApproval, departments }: { authorId: string; authorName: string; needsApproval?: boolean; departments: { id: number; name: string }[] }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [type, setType] = useState<PostTypeName>("POST");
@@ -78,7 +79,7 @@ export default function Composer({ authorName, needsApproval, departments }: { a
       setType("POST");
       setCategory("");
       setDepartmentId("");
-      setSent(!!needsApproval);
+      setSent(!!needsApproval && !departmentId);
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
@@ -90,9 +91,7 @@ export default function Composer({ authorName, needsApproval, departments }: { a
   return (
     <form onSubmit={submit} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-900/10">
       <div className="flex gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-sm font-semibold text-white">
-          {initials(authorName)}
-        </div>
+        <Avatar userId={authorId} name={authorName} className="h-10 w-10 bg-emerald-700 text-sm text-white" />
         <div className="min-w-0 flex-1 space-y-3">
           {needsTitle && (
             <input
@@ -158,7 +157,7 @@ export default function Composer({ authorName, needsApproval, departments }: { a
               disabled={loading || !body.trim()}
               className="ml-auto rounded-lg bg-lime-400 px-4 py-1.5 text-sm font-semibold text-emerald-950 transition hover:bg-lime-300 disabled:bg-slate-200 disabled:text-slate-600"
             >
-              {needsApproval ? (loading ? "Sending…" : "Submit for approval") : loading ? "Publishing…" : "Publish"}
+              {needsApproval && !departmentId ? (loading ? "Sending…" : "Submit for approval") : loading ? "Publishing…" : "Publish"}
             </button>
           </div>
           {sent && <p role="status" className="text-sm text-emerald-700">Sent. It will appear to everyone once an admin approves it.</p>}

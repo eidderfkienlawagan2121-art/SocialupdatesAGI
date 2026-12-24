@@ -35,8 +35,8 @@ export const PATCH = withApi<Ctx>(async (req, ctx) => {
     data: {
       title,
       body: input.body,
-      // An edit by someone who cannot approve goes back to the queue.
-      ...(can(user, "post:approve") ? {} : { status: "PENDING" as const, rejectReason: null, pinnedAt: null, pinnedById: null }),
+      // An edit by someone who cannot approve goes back to the queue, unless it is in their own department.
+      ...(can(user, "post:approve") || (existing.departmentId && existing.departmentId === user.departmentId) ? {} : { status: "PENDING" as const, rejectReason: null, pinnedAt: null, pinnedById: null }),
       ...(input.category !== undefined ? { category: input.category } : {}),
       ...(input.isImportant !== undefined && existing.type !== "POST" ? { isImportant: input.isImportant } : {}),
     },

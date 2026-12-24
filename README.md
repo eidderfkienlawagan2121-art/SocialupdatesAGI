@@ -86,7 +86,7 @@ To restore the original demo accounts (this erases ALL data): `npx prisma migrat
 - **Profiles** (`/people`, `/people/:id`): searchable directory (name, position, department) and a profile page with department, role, recent posts, and email + employee ID. Under "My profile" you can hide your email and employee ID from other employees. Admins, Developers and you still see them.
 - **Full post page** (`/posts/:id`): the "View Full Post" link on each post, with the comments already open.
 - The sidebar now lives in the shared layout, so it is on every page; on small screens a row of links replaces it.
-- Not included yet: profile photos (initials are shown instead) and editing someone's name, position or role. Those come with user management in step 5.
+- Profile pictures: everyone can change or remove their own on My profile (JPG, PNG, GIF or WebP, up to 2 MB); initials show when there is none. Not included in step 4: editing someone's name, position or role. Those come with user management in step 5.
 
 ### Manual test checklist (4)
 1. Developer: create an event for tomorrow. It appears under Upcoming and in the feed's right column.

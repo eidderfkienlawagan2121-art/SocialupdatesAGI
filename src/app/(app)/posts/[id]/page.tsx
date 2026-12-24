@@ -11,6 +11,8 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const row = await db.post.findFirst({ where: { id, deletedAt: null, ...visiblePost(user) }, include: postInclude });
   if (!row) notFound();
+  // Opening the post clears its red dot.
+  await db.seenItem.createMany({ data: [{ userId: user.id, itemId: row.id }], skipDuplicates: true });
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">

@@ -1,11 +1,12 @@
 "use client";
 
+import Avatar from "@/components/Avatar";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CommentSection from "./CommentSection";
 import {
-  CATEGORIES, CATEGORY_LABEL, CATEGORY_STYLE, TYPE_LABEL, formatWhen, initials, type CategoryName, type PostDTO,
+  CATEGORIES, CATEGORY_LABEL, CATEGORY_STYLE, TYPE_LABEL, formatWhen, type CategoryName, type PostDTO,
 } from "@/lib/post-meta";
 
 export default function PostCard({ post: initial, defaultShowComments = false }: { post: PostDTO; defaultShowComments?: boolean }) {
@@ -121,13 +122,11 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
   return (
     <article className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-900/10">
       <header className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-sm font-semibold text-white">
-          {initials(post.author.fullName)}
-        </div>
+        <Avatar userId={post.author.id} name={post.author.fullName} className="h-10 w-10 bg-emerald-700 text-sm text-white" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-emerald-950">{post.author.fullName}</p>
           <p className="truncate text-xs text-slate-500">
-            {[post.author.position, post.author.department].filter(Boolean).join(" · ") || "Atlantic Grains"}
+            {[post.author.department, post.author.role].filter(Boolean).join(" · ") || "Atlantic Grains"}
           </p>
           <p className="text-xs text-slate-400" suppressHydrationWarning>{formatWhen(post.publishedAt)}</p>
         </div>

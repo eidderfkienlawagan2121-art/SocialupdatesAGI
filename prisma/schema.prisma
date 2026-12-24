@@ -271,3 +271,13 @@ enum PostStatus {
   APPROVED
   REJECTED
 }
+
+// Announcements and events an account has already opened (drives the red dot).
+model SeenItem {
+  userId String
+  itemId String
+  seenAt DateTime @default(now())
+
+  @@id([userId, itemId])
+  @@map("seen_items")
+}

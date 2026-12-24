@@ -1,11 +1,12 @@
+import Avatar from "@/components/Avatar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PostCard from "@/components/feed/PostCard";
+import AvatarUpload from "@/components/profile/AvatarUpload";
 import PrivacyToggle from "@/components/profile/PrivacyToggle";
 import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/guards";
 import { ROLE_LABEL } from "@/lib/permissions";
-import { initials } from "@/lib/post-meta";
 import { listPosts } from "@/lib/posts";
 import { canSeeContact } from "@/lib/profile";
 
@@ -32,10 +33,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
 
       <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-emerald-900/10">
         <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-xl font-semibold text-white">{initials(person.fullName)}</div>
+          <Avatar userId={person.id} name={person.fullName} className="h-16 w-16 bg-emerald-700 text-xl text-white" />
           <div className="min-w-0">
             <h1 className="truncate text-xl font-semibold text-emerald-950">{person.fullName}</h1>
-            <p className="text-sm text-slate-500">{person.position ?? "No position set"}</p>
             <span className="mt-1 inline-block rounded-full bg-lime-400/20 px-2.5 py-0.5 text-xs font-semibold text-lime-700">{ROLE_LABEL[person.role.name]}</span>
           </div>
         </div>
@@ -55,6 +55,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
           )}
         </dl>
 
+        {own && <AvatarUpload hasPicture={!!person.avatarKey} />}
         {own && <PrivacyToggle initial={person.hideContactInfo} />}
       </section>
 

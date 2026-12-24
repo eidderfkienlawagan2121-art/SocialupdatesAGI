@@ -15,6 +15,8 @@ export default async function EventsPage() {
     db.event.findMany({ where: upcomingWhere, include: eventInclude, orderBy: { startsAt: "asc" }, take: 100 }),
     db.event.findMany({ where: { NOT: upcomingWhere }, include: eventInclude, orderBy: { startsAt: "desc" }, take: 20 }),
   ]);
+  // Visiting this page clears the red dot of the events shown.
+  await db.seenItem.createMany({ data: upcoming.map((e) => ({ userId: user.id, itemId: e.id })), skipDuplicates: true });
   const canCreate = can({ id: user.id, role: user.role }, "event:create");
 
   return (

@@ -46,7 +46,7 @@ export type PostDTO = {
   pinnedAt: string | null;
   publishedAt: string;
   updatedAt: string;
-  author: { id: string; fullName: string; position: string | null; department: string | null };
+  author: { id: string; fullName: string; role: string; department: string | null };
   media: { id: string; kind: "IMAGE" | "VIDEO" }[];
   canEdit: boolean;
   canDelete: boolean;
@@ -64,7 +64,7 @@ export type CommentDTO = {
   id: string;
   body: string;
   createdAt: string;
-  author: { id: string; fullName: string; position: string | null };
+  author: { id: string; fullName: string; role: string; department: string | null };
   canDelete: boolean;
 };
 

@@ -56,7 +56,7 @@ export default async function FeedPage({
             </Link>
           ))}
         </nav>
-        {canCompose && <Composer departments={departments} authorName={user.fullName} needsApproval={!can({ id: user.id, role: user.role }, "post:approve")} />}
+        {canCompose && <Composer authorId={user.id} departments={departments} authorName={user.fullName} needsApproval={!can({ id: user.id, role: user.role }, "post:approve")} />}
 
         {pinnedResult && pinnedResult.posts.length > 0 && (
           <div className="space-y-4">
