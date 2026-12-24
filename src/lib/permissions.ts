@@ -2,6 +2,7 @@ import type { RoleName } from "@prisma/client";
 
 export type Action =
   | "post:view" | "post:create" | "post:edit" | "post:delete" | "post:pin" | "post:approve"
+  | "reaction:list"
   | "comment:view" | "comment:create" | "comment:delete"
   | "event:view" | "event:create" | "event:edit" | "event:delete"
   | "profile:view" | "notification:view" | "media:upload"
@@ -27,6 +28,7 @@ const ADMIN = new Set<Action>([
   ...READ_ONLY,
   "post:create", "post:pin", "post:approve",
   "comment:create", "comment:delete",
+  "reaction:list",
   "event:create",
   "media:upload",
   "dashboard:admin",
@@ -45,7 +47,7 @@ export function can(actor: Actor, action: Action, resource: Resource = {}): bool
       return ADMIN.has(action);
     case "EMPLOYEE":
       // Employees may change only their own posts; an edit sends the post back for approval.
-      if (action === "post:edit" || action === "post:delete") return resource.ownerId === actor.id;
+      if (action === "post:edit" || action === "post:delete" || action === "reaction:list") return resource.ownerId === actor.id;
       return EMPLOYEE.has(action);
     default:
       return false;

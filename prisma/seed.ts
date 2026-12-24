@@ -31,7 +31,7 @@ async function main() {
   }
 
   // Departments
-  const deptNames = ["Management", "Human Resources", "Operations", "Information Technology", "Sales & Marketing", "Logistics", "Finance"];
+  const deptNames = ["ADMIN", "HUMAN RESOURCE", "PURCHASING", "MECHANICAL", "WAREHOUSE", "QCA-QC", "QCA-QA", "QCA-RND", "PRODUCTION", "KAIZEN", "ELECTRICAL", "E-SYSTEM DEV"];
   const depts: Record<string, number> = {};
   for (const name of deptNames) {
     const row = await prisma.department.upsert({ where: { name }, update: {}, create: { name } });
@@ -40,9 +40,7 @@ async function main() {
 
   // Demo accounts (update: {} so re-seeding never resets a changed password)
   const demo = [
-    { employeeId: "AG-0001", email: "developer@atlanticgrains.com", fullName: "Demo Developer", position: "Systems Developer", role: "DEVELOPER", dept: "Information Technology", password: seedPassword("SEED_DEVELOPER_PASSWORD", "Dev@Atlantic2026!") },
-    { employeeId: "AG-0002", email: "admin@atlanticgrains.com", fullName: "Demo Admin", position: "Communications Officer", role: "ADMIN", dept: "Human Resources", password: seedPassword("SEED_ADMIN_PASSWORD", "Admin@Atlantic2026!") },
-    { employeeId: "AG-0003", email: "employee@atlanticgrains.com", fullName: "Demo Employee", position: "Operations Staff", role: "EMPLOYEE", dept: "Operations", password: seedPassword("SEED_EMPLOYEE_PASSWORD", "Emp@Atlantic2026!") },
+    { employeeId: "AG-0001", email: "developer@atlanticgrains.com", fullName: "Demo Developer", position: "Systems Developer", role: "DEVELOPER", dept: "E-SYSTEM DEV", password: seedPassword("SEED_DEVELOPER_PASSWORD", "Dev@Atlantic2026!") },
   ];
 
   for (const u of demo) {
@@ -63,7 +61,7 @@ async function main() {
     });
   }
 
-  console.log("Seed complete: 3 roles, %d departments, 3 demo accounts.", deptNames.length);
+  console.log("Seed complete: 3 roles, %d departments, 1 demo account.", deptNames.length);
 }
 
 main()

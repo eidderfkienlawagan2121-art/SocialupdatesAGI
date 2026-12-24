@@ -16,12 +16,12 @@ const ahead = (days: number, hour: number) => {
 };
 
 const PEOPLE = [
-  ["Maria Santos", "HR Manager", "Human Resources", "ADMIN"],
-  ["Jose Reyes", "Plant Supervisor", "Operations", "EMPLOYEE"],
-  ["Angela Cruz", "Accountant", "Finance", "EMPLOYEE"],
-  ["Mark Villanueva", "Logistics Coordinator", "Logistics", "EMPLOYEE"],
-  ["Grace Mendoza", "Sales Officer", "Sales & Marketing", "EMPLOYEE"],
-  ["Paolo Garcia", "IT Support", "Information Technology", "EMPLOYEE"],
+  ["Maria Santos", "HR Manager", "HUMAN RESOURCE", "ADMIN"],
+  ["Jose Reyes", "Plant Supervisor", "PRODUCTION", "EMPLOYEE"],
+  ["Angela Cruz", "Accountant", "ADMIN", "EMPLOYEE"],
+  ["Mark Villanueva", "Logistics Coordinator", "WAREHOUSE", "EMPLOYEE"],
+  ["Grace Mendoza", "Sales Officer", "ADMIN", "EMPLOYEE"],
+  ["Paolo Garcia", "IT Support", "E-SYSTEM DEV", "EMPLOYEE"],
 ] as const;
 
 // [author, type, category, days ago, title, body]

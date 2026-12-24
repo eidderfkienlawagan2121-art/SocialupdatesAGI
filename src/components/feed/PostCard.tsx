@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CommentSection from "./CommentSection";
+import Reactions from "./Reactions";
 import {
   CATEGORIES, CATEGORY_LABEL, CATEGORY_STYLE, TYPE_LABEL, formatWhen, type CategoryName, type PostDTO,
 } from "@/lib/post-meta";
@@ -23,8 +24,6 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
   const [showComments, setShowComments] = useState(defaultShowComments);
   const [commentCount, setCommentCount] = useState(initial.commentCount);
 
-  const [liked, setLiked] = useState(initial.likedByMe);
-  const [likes, setLikes] = useState(initial.likeCount);
   const [confirming, setConfirming] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -44,27 +43,6 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
   }, [menu]);
 
   if (gone) return null;
-
-  async function toggleLike() {
-    const next = !liked;
-    const show = (value: boolean) => {
-      setLiked(value);
-      setLikes((n) => n + (value ? 1 : -1));
-    };
-    setError(null);
-    show(next);
-    try {
-      const res = await fetch(`/api/posts/${post.id}/like`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ liked: next }),
-      });
-      if (!res.ok) throw new Error();
-    } catch {
-      show(!next);
-      setError("Could not save your like.");
-    }
-  }
 
   async function togglePin() {
     setMenu(false);
@@ -219,10 +197,8 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
       )}
       {error && !editing && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
 
-      <footer hidden={post.status !== "APPROVED"} className={`mt-3 gap-1 border-t border-slate-100 pt-2 ${post.status === "APPROVED" ? "flex" : "hidden"}`}>
-        <button onClick={toggleLike} aria-pressed={liked} className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition hover:bg-emerald-50 active:scale-95 ${liked ? "bg-emerald-50 text-emerald-700" : "text-slate-600"}`}>
-          <span aria-hidden="true">👍</span> {liked ? "Liked" : "Like"}{likes > 0 && ` · ${likes}`}
-        </button>
+      <footer hidden={post.status !== "APPROVED"} className={`mt-3 flex-wrap gap-1 border-t border-slate-100 pt-2 ${post.status === "APPROVED" ? "flex" : "hidden"}`}>
+        <Reactions postId={post.id} initialCounts={post.reactionCounts} initialMine={post.myReaction} canSeeReactors={post.canSeeReactors} />
         <button onClick={() => setShowComments(!showComments)} aria-expanded={showComments} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition hover:bg-emerald-50 active:scale-95 text-slate-600">
           <span aria-hidden="true">💬</span> {commentCount} {commentCount === 1 ? "comment" : "comments"}
         </button>

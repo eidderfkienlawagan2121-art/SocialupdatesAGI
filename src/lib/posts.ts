@@ -5,13 +5,13 @@ import { can, ROLE_LABEL } from "./permissions";
 import { audience } from "./post-access";
 import type { SessionUser } from "./session";
 import type { CommentDTO } from "./post-meta";
-import { CATEGORIES, POST_TYPES, type CategoryName, type PostDTO, type PostTypeName } from "./post-meta";
+import { CATEGORIES, POST_TYPES, REACTIONS, type CategoryName, type PostDTO, type PostTypeName } from "./post-meta";
 
 export const postInclude = {
   author: { include: { department: true, role: true } },
   department: true,
   media: { orderBy: { position: "asc" } },
-  likes: { select: { userId: true } },
+  likes: { select: { userId: true, reaction: true } },
   _count: { select: { comments: { where: { deletedAt: null } } } },
 } satisfies Prisma.PostInclude;
 
@@ -46,8 +46,9 @@ export function toDTO(row: PostRow, user: SessionUser): PostDTO {
     canPin: row.status === "APPROVED" && row.type === "ANNOUNCEMENT" && can(actor, "post:pin"),
     canComment: row.status === "APPROVED" && can(actor, "comment:create"),
     commentCount: row._count.comments,
-    likeCount: row.likes.length,
-    likedByMe: row.likes.some((l) => l.userId === user.id),
+    reactionCounts: Object.fromEntries(REACTIONS.map((r) => [r, row.likes.filter((l) => l.reaction === r).length])) as PostDTO["reactionCounts"],
+    myReaction: row.likes.find((l) => l.userId === user.id)?.reaction ?? null,
+    canSeeReactors: can(actor, "reaction:list", resource),
   };
 }
 

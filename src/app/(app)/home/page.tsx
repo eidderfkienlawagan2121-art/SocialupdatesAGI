@@ -2,6 +2,7 @@ import Composer from "@/components/feed/Composer";
 import FeedList from "@/components/feed/FeedList";
 import PostCard from "@/components/feed/PostCard";
 import RightColumn from "@/components/feed/RightColumn";
+import WelcomeBanner from "@/components/feed/WelcomeBanner";
 import { requirePageUser } from "@/lib/guards";
 import { can } from "@/lib/permissions";
 import { CATEGORIES, CATEGORY_LABEL, feedHref, TYPE_LABEL } from "@/lib/post-meta";
@@ -48,6 +49,7 @@ export default async function FeedPage({
       </div>
 
       <section className="min-w-0 space-y-4">
+        {!filtered && <WelcomeBanner fullName={user.fullName} departmentId={user.departmentId} />}
         <h1 className="text-xl font-semibold text-emerald-950">{heading}</h1>
         <nav aria-label="Audience" className="flex gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-emerald-900/10">
           {[{ label: "All", href: "/home", active: !departmentOnly }, { label: "Department", href: "/home?scope=department", active: departmentOnly }].map((t) => (

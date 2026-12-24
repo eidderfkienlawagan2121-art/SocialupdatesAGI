@@ -254,11 +254,19 @@ model ActivityLog {
   @@map("activity_logs")
 }
 
+enum ReactionType {
+  LIKE
+  HEART
+  HAHA
+  CRY
+}
+
 model PostLike {
   postId    String
   post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reaction  ReactionType @default(LIKE)
   createdAt DateTime @default(now())
 
   @@id([postId, userId])

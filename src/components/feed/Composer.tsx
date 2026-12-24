@@ -22,7 +22,9 @@ export default function Composer({ authorId, authorName, needsApproval, departme
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
-  const [departmentId, setDepartmentId] = useState("");
+  // Employees start on their own department, which publishes without approval.
+  const homeDepartment = needsApproval ? String(departments[0]?.id ?? "") : "";
+  const [departmentId, setDepartmentId] = useState(homeDepartment);
 
   const needsTitle = type !== "POST";
 
@@ -78,7 +80,7 @@ export default function Composer({ authorId, authorName, needsApproval, departme
       setFiles([]);
       setType("POST");
       setCategory("");
-      setDepartmentId("");
+      setDepartmentId(homeDepartment);
       setSent(!!needsApproval && !departmentId);
       router.refresh();
     } catch {

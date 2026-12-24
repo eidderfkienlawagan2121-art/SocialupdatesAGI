@@ -36,6 +36,15 @@ export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 export const ACCEPT_ATTR = "image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm";
 
+export const REACTIONS = ["LIKE", "HEART", "HAHA", "CRY"] as const;
+export type ReactionName = (typeof REACTIONS)[number];
+export const REACTION_META: Record<ReactionName, { emoji: string; label: string }> = {
+  LIKE: { emoji: "👍", label: "Like" },
+  HEART: { emoji: "❤️", label: "Heart" },
+  HAHA: { emoji: "😆", label: "Haha" },
+  CRY: { emoji: "😢", label: "Cry" },
+};
+
 export type PostDTO = {
   id: string;
   type: PostTypeName;
@@ -53,11 +62,12 @@ export type PostDTO = {
   canPin: boolean;
   canComment: boolean;
   commentCount: number;
-  likeCount: number;
+  reactionCounts: Record<ReactionName, number>;
+  canSeeReactors: boolean;
   audience: string | null;
   status: "PENDING" | "APPROVED" | "REJECTED";
   rejectReason: string | null;
-  likedByMe: boolean;
+  myReaction: ReactionName | null;
 };
 
 export type CommentDTO = {
