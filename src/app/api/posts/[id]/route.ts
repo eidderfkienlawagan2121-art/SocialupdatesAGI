@@ -5,14 +5,14 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/guards";
 import { removeUploads } from "@/lib/media";
 import { can } from "@/lib/permissions";
-import { notifyApprovers } from "@/lib/post-access";
+import { notifyApprovers, onlyOwnDepartment } from "@/lib/post-access";
 import { postInclude, toDTO, updatePostSchema } from "@/lib/posts";
 import { assertSameOrigin, clientIp } from "@/lib/security";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 async function loadPost(id: string) {
-  const post = await db.post.findFirst({ where: { id, deletedAt: null }, include: { media: true } });
+  const post = await db.post.findFirst({ where: { id, deletedAt: null }, include: { media: true, departments: true } });
   if (!post) throw new ApiError(404, "Post not found.");
   return post;
 }
@@ -35,8 +35,8 @@ export const PATCH = withApi<Ctx>(async (req, ctx) => {
     data: {
       title,
       body: input.body,
-      // An edit by someone who cannot approve goes back to the queue, unless it is in their own department.
-      ...(can(user, "post:approve") || (existing.departmentId && existing.departmentId === user.departmentId) ? {} : { status: "PENDING" as const, rejectReason: null, pinnedAt: null, pinnedById: null }),
+      // An edit by someone who cannot approve goes back to the queue, unless only their own department sees it.
+      ...(can(user, "post:approve") || onlyOwnDepartment(user, existing.departments.map((d) => d.departmentId)) ? {} : { status: "PENDING" as const, rejectReason: null, pinnedAt: null, pinnedById: null }),
       ...(input.category !== undefined ? { category: input.category } : {}),
       ...(input.isImportant !== undefined && existing.type !== "POST" ? { isImportant: input.isImportant } : {}),
     },

@@ -126,7 +126,7 @@ export default function Reactions({ postId, initialCounts, initialMine, canSeeRe
       >
         {picker && (
           <div className="absolute bottom-full left-0 z-10 pb-1">
-            <div className="flex gap-1 rounded-full bg-white p-1 shadow-lg ring-1 ring-emerald-900/10">
+            <div className="pop-in flex gap-1 rounded-full bg-white p-1 shadow-lg ring-1 ring-emerald-900/10">
               {REACTIONS.map((r) => (
                 <button key={r} type="button" onClick={() => react(r)} aria-label={REACTION_META[r].label} aria-pressed={mine === r} title={REACTION_META[r].label}
                   className={`h-11 w-11 rounded-full text-2xl transition hover:scale-125 ${mine === r ? "bg-emerald-100" : ""}`}>

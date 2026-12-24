@@ -1,8 +1,9 @@
 "use client";
 
 import Avatar from "@/components/Avatar";
+import TimeAgo from "@/components/TimeAgo";
 import { useEffect, useState } from "react";
-import { formatWhen, type CommentDTO } from "@/lib/post-meta";
+import type { CommentDTO } from "@/lib/post-meta";
 
 type Props = {
   postId: string;
@@ -78,7 +79,7 @@ export default function CommentSection({ postId, canComment, autoFocus, onCountC
   }
 
   return (
-    <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+    <div className="fade-in mt-3 space-y-3 border-t border-slate-100 pt-3">
       {comments === null ? (
         <p className="text-sm text-slate-400">Loading comments…</p>
       ) : comments.length === 0 ? (
@@ -101,7 +102,7 @@ export default function CommentSection({ postId, canComment, autoFocus, onCountC
                   )}
                 </div>
                 <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{c.body}</p>
-                <p className="mt-0.5 text-xs text-slate-400" suppressHydrationWarning>{formatWhen(c.createdAt)}</p>
+                <p className="mt-0.5 text-xs text-slate-400"><TimeAgo iso={c.createdAt} /></p>
               </div>
             </li>
           ))}

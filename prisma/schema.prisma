@@ -63,7 +63,7 @@ model Department {
   id        Int      @id @default(autoincrement())
   name      String   @unique
   users     User[]
-  posts     Post[]
+  posts     PostDepartment[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -136,8 +136,7 @@ model Post {
   category    PostCategory? // used for announcements/updates
   title       String?
   body        String
-  departmentId Int? // null = visible to everyone
-  department   Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  departments PostDepartment[] // none = visible to everyone
   status      PostStatus    @default(APPROVED)
   rejectReason String?
   isImportant Boolean       @default(false) // triggers "important update" notification
@@ -161,7 +160,6 @@ model Post {
   @@index([pinnedAt])
   @@index([authorId])
   @@index([deletedAt])
-  @@index([departmentId])
   @@map("posts")
 }
 
@@ -259,6 +257,19 @@ enum ReactionType {
   HEART
   HAHA
   CRY
+}
+
+// Which departments can see a post. A post with no rows here is visible to everyone,
+// so a department that is still used by a post cannot be deleted (Restrict).
+model PostDepartment {
+  postId       String
+  post         Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  departmentId Int
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+
+  @@id([postId, departmentId])
+  @@index([departmentId])
+  @@map("post_departments")
 }
 
 model PostLike {

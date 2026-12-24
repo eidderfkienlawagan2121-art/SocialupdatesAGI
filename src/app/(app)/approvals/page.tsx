@@ -12,7 +12,7 @@ export default async function ApprovalsPage() {
     where: { status: "PENDING", deletedAt: null },
     orderBy: { createdAt: "asc" },
     take: 50,
-    include: { author: { select: { fullName: true } }, media: { orderBy: { position: "asc" } } },
+    include: { author: { select: { fullName: true } }, media: { orderBy: { position: "asc" } }, departments: { include: { department: true }, orderBy: { department: { name: "asc" } } } },
   });
 
   return (
@@ -24,6 +24,7 @@ export default async function ApprovalsPage() {
           key={p.id + p.updatedAt.toISOString()}
           id={p.id}
           author={p.author.fullName}
+          audience={p.departments.map((d) => d.department.name)}
           body={p.body}
           updatedAt={p.updatedAt.toISOString()}
           media={p.media.map((m) => ({ id: m.id, kind: m.kind }))}

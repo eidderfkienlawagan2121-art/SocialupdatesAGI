@@ -30,6 +30,16 @@ export const CATEGORY_STYLE: Record<CategoryName, string> = {
   EMERGENCY: "bg-red-100 text-red-700",
 };
 
+// Dot next to each category in the sidebar (same hues as the badges above).
+export const CATEGORY_DOT: Record<CategoryName, string> = {
+  GENERAL: "bg-slate-500",
+  HR: "bg-purple-500",
+  OPERATIONS: "bg-sky-500",
+  EVENTS: "bg-emerald-500",
+  REMINDER: "bg-amber-500",
+  EMERGENCY: "bg-red-500",
+};
+
 // Upload limits (enforced again on the server).
 export const MAX_FILES = 4;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -64,7 +74,7 @@ export type PostDTO = {
   commentCount: number;
   reactionCounts: Record<ReactionName, number>;
   canSeeReactors: boolean;
-  audience: string | null;
+  audience: string[]; // department names; empty = everyone
   status: "PENDING" | "APPROVED" | "REJECTED";
   rejectReason: string | null;
   myReaction: ReactionName | null;
@@ -95,6 +105,17 @@ export function formatWhen(iso: string) {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+// Short relative time for recent items; older ones show the full date.
+export function timeAgo(iso: string, now: number) {
+  const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  const say = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return say(minutes, "minute");
+  if (minutes < 24 * 60) return say(Math.floor(minutes / 60), "hour");
+  if (minutes < 7 * 24 * 60) return say(Math.floor(minutes / (24 * 60)), "day");
+  return formatWhen(iso);
 }
 
 export function feedHref(f: { type?: string; category?: string }) {

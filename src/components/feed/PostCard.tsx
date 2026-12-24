@@ -1,13 +1,16 @@
 "use client";
 
 import Avatar from "@/components/Avatar";
+import Icon from "@/components/Icon";
+import TimeAgo from "@/components/TimeAgo";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CommentSection from "./CommentSection";
+import PostMedia from "./PostMedia";
 import Reactions from "./Reactions";
 import {
-  CATEGORIES, CATEGORY_LABEL, CATEGORY_STYLE, TYPE_LABEL, formatWhen, type CategoryName, type PostDTO,
+  CATEGORIES, CATEGORY_LABEL, CATEGORY_STYLE, TYPE_LABEL, type CategoryName, type PostDTO,
 } from "@/lib/post-meta";
 
 export default function PostCard({ post: initial, defaultShowComments = false }: { post: PostDTO; defaultShowComments?: boolean }) {
@@ -97,8 +100,21 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
     }
   }
 
+  // Announcements stand out from normal posts; Emergency and Important ones are red.
+  const official = post.type !== "POST";
+  const emergency = official && post.category === "EMERGENCY";
+  const urgent = emergency || (official && post.isImportant);
+  const highlight = post.type === "ANNOUNCEMENT" || urgent;
+  const bannerText = `${emergency ? "Emergency " : urgent ? "Important " : ""}${TYPE_LABEL[post.type]}`;
+
   return (
-    <article className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-900/10">
+    <article className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ${highlight ? `border-l-[6px] ${urgent ? "border-red-600 ring-red-200" : "border-emerald-600 ring-emerald-900/10"}` : "ring-emerald-900/10"}`}>
+      {highlight && (
+        <p className={`-mx-4 -mt-4 mb-4 flex items-center gap-2 rounded-tl-[10px] rounded-tr-2xl px-4 py-2 text-sm font-bold ${urgent ? "bg-red-600 text-white" : "bg-emerald-100 text-emerald-900"}`}>
+          <Icon name={urgent ? "alert" : "megaphone"} />
+          <span className="first-letter:uppercase">{bannerText.toLowerCase()}</span>
+        </p>
+      )}
       <header className="flex items-start gap-3">
         <Avatar userId={post.author.id} name={post.author.fullName} className="h-10 w-10 bg-emerald-700 text-sm text-white" />
         <div className="min-w-0 flex-1">
@@ -106,7 +122,7 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
           <p className="truncate text-xs text-slate-500">
             {[post.author.department, post.author.role].filter(Boolean).join(" · ") || "Atlantic Grains"}
           </p>
-          <p className="text-xs text-slate-400" suppressHydrationWarning>{formatWhen(post.publishedAt)}</p>
+          <p className="text-xs text-slate-400"><TimeAgo iso={post.publishedAt} /></p>
         </div>
         {(post.canEdit || post.canDelete || post.canPin) && (
           <div className="relative" ref={menuRef}>
@@ -114,7 +130,7 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
               •••
             </button>
             {menu && (
-              <div className="absolute right-0 z-10 mt-1 w-36 rounded-lg bg-white py-1 text-sm shadow-lg ring-1 ring-emerald-900/10">
+              <div className="pop-in absolute right-0 z-10 mt-1 w-36 rounded-lg bg-white py-1 text-sm shadow-lg ring-1 ring-emerald-900/10">
                 {post.canPin && (
                   <button onClick={togglePin} className="block w-full px-3 py-1.5 text-left hover:bg-slate-50">
                     {post.pinnedAt ? "Unpin" : "Pin to top"}
@@ -137,13 +153,13 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
       </header>
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        {post.audience && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">Only {post.audience}</span>}
+        {post.audience.length > 0 && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">Only {post.audience.join(", ")}</span>}
         {post.status === "PENDING" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Pending approval</span>}
         {post.status === "REJECTED" && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Not approved{post.rejectReason ? `: ${post.rejectReason}` : ""}</span>}
         {post.pinnedAt && <span className="rounded-full bg-lime-400/20 px-2 py-0.5 text-xs font-semibold text-lime-700">📌 Pinned</span>}
-        {post.type !== "POST" && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">{TYPE_LABEL[post.type]}</span>}
-        {post.category && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CATEGORY_STYLE[post.category]}`}>{CATEGORY_LABEL[post.category]}</span>}
-        {post.isImportant && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Important</span>}
+        {official && !highlight && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">{TYPE_LABEL[post.type]}</span>}
+        {post.category && !emergency && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CATEGORY_STYLE[post.category]}`}>{CATEGORY_LABEL[post.category]}</span>}
+        {emergency && post.isImportant && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Important</span>}
       </div>
 
       {editing ? (
@@ -170,26 +186,15 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
         </div>
       ) : (
         <div className="mt-2">
-          {post.title && <h3 className="text-base font-semibold text-emerald-950">{post.title}</h3>}
+          {post.title && <h3 className={`break-words ${highlight ? `text-xl font-bold leading-snug ${urgent ? "text-red-800" : "text-emerald-950"}` : "text-base font-semibold text-emerald-950"}`}>{post.title}</h3>}
           <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{post.body}</p>
         </div>
       )}
 
-      {post.media.length > 0 && (
-        <div className={`mt-3 grid gap-2 ${post.media.length > 1 ? "sm:grid-cols-2" : ""}`}>
-          {post.media.map((m) =>
-            m.kind === "IMAGE" ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={m.id} src={`/api/media/${m.id}`} alt="" loading="lazy" className="max-h-96 w-full rounded-xl bg-slate-100 object-cover" />
-            ) : (
-              <video key={m.id} src={`/api/media/${m.id}`} controls preload="metadata" className="max-h-96 w-full rounded-xl bg-black" />
-            ),
-          )}
-        </div>
-      )}
+      {post.media.length > 0 && <PostMedia media={post.media} authorName={post.author.fullName} />}
 
       {confirming && (
-        <div role="alertdialog" aria-label="Delete post" className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+        <div role="alertdialog" aria-label="Delete post" className="fade-in mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
           <span className="mr-auto">Delete this post? This cannot be undone.</span>
           <button onClick={() => setConfirming(false)} className="rounded-lg bg-white px-3 py-1.5 ring-1 ring-red-200">Cancel</button>
           <button onClick={remove} className="rounded-lg bg-red-600 px-3 py-1.5 font-semibold text-white">Delete</button>
@@ -199,7 +204,7 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
 
       <footer hidden={post.status !== "APPROVED"} className={`mt-3 flex-wrap gap-1 border-t border-slate-100 pt-2 ${post.status === "APPROVED" ? "flex" : "hidden"}`}>
         <Reactions postId={post.id} initialCounts={post.reactionCounts} initialMine={post.myReaction} canSeeReactors={post.canSeeReactors} />
-        <button onClick={() => setShowComments(!showComments)} aria-expanded={showComments} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition hover:bg-emerald-50 active:scale-95 text-slate-600">
+        <button onClick={() => setShowComments(!showComments)} aria-expanded={showComments} className="flex whitespace-nowrap min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition hover:bg-emerald-50 active:scale-95 text-slate-600">
           <span aria-hidden="true">💬</span> {commentCount} {commentCount === 1 ? "comment" : "comments"}
         </button>
         {!defaultShowComments && (

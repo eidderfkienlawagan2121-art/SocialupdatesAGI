@@ -21,15 +21,15 @@ export async function notifyAll(input: {
   body?: string | null;
   postId?: string;
   eventId?: string;
-  departmentId?: number | null;
+  departmentIds?: number[]; // empty = everyone
 }) {
   try {
     const users = await db.user.findMany({
       where: {
         isActive: true,
         id: { not: input.actorId },
-        // Department posts only notify that department (and Developers, who see everything).
-        ...(input.departmentId ? { OR: [{ departmentId: input.departmentId }, { role: { name: "DEVELOPER" as const } }] } : {}),
+        // Department posts only notify those departments (and Developers, who see everything).
+        ...(input.departmentIds?.length ? { OR: [{ departmentId: { in: input.departmentIds } }, { role: { name: "DEVELOPER" as const } }] } : {}),
       },
       select: { id: true },
     });

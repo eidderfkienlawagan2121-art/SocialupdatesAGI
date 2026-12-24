@@ -34,7 +34,7 @@ export const POST = withApi<Ctx>(async (req, ctx) => {
     ipAddress: clientIp(req),
   });
   if (pinned && !post.pinnedAt) {
-    await notifyAll({ actorId: user.id, type: "ANNOUNCEMENT_PINNED", title: `Pinned: ${row.title}`, body: row.body, postId: row.id, departmentId: row.departmentId });
+    await notifyAll({ actorId: user.id, type: "ANNOUNCEMENT_PINNED", title: `Pinned: ${row.title}`, body: row.body, postId: row.id, departmentIds: row.departments.map((d) => d.departmentId) });
   }
   return NextResponse.json({ post: toDTO(row, user) });
 });

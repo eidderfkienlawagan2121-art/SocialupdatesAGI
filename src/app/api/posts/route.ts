@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/guards";
 import { removeUploads, saveUploads } from "@/lib/media";
 import { notifyAll } from "@/lib/notifications";
 import { can } from "@/lib/permissions";
-import { notifyApprovers } from "@/lib/post-access";
+import { notifyApprovers, onlyOwnDepartment } from "@/lib/post-access";
 import { createPostSchema, listPosts, parseCategory, parseType, postInclude, toDTO } from "@/lib/posts";
 import { db } from "@/lib/db";
 import { assertSameOrigin, clientIp } from "@/lib/security";
@@ -62,14 +62,17 @@ export const POST = withApi(async (req) => {
   const canApprove = can(user, "post:approve");
   if (!canApprove && input.type !== "POST") throw new ApiError(403, "You can only submit regular posts.");
 
-  const departmentId = Number(form.get("departmentId") || 0) || null;
-  if (departmentId) {
-    if (!can(user, "post:approve") && departmentId !== user.departmentId) throw new ApiError(403, "You can only post to your own department.");
-    if (!(await db.department.findUnique({ where: { id: departmentId } }))) throw new ApiError(400, "Unknown department.");
+  // "departmentId" is sent once per chosen department. None means everyone, so a bad value must be
+  // rejected and never ignored: ignoring it would show the post to the whole company.
+  const departmentIds = [...new Set(form.getAll("departmentId").filter((v) => v !== "").map(Number))];
+  if (departmentIds.length > 0) {
+    if (departmentIds.length > 100 || departmentIds.some((id) => !Number.isInteger(id) || id < 1 || id > 2147483647)) throw new ApiError(400, "Unknown department.");
+    const found = await db.department.count({ where: { id: { in: departmentIds } } });
+    if (found !== departmentIds.length) throw new ApiError(400, "Unknown department.");
   }
 
-  // Posts to the author's own department publish right away. Posts for everyone still need approval.
-  const needsApproval = !canApprove && !(departmentId && departmentId === user.departmentId);
+  // Posts only to the author's own department publish right away. Any wider audience still needs approval.
+  const needsApproval = !canApprove && !onlyOwnDepartment(user, departmentIds);
 
   const category = input.category ?? (input.type === "POST" ? undefined : "GENERAL");
   const saved = await saveUploads(files);
@@ -78,7 +81,7 @@ export const POST = withApi(async (req) => {
     row = await db.post.create({
       data: {
         authorId: user.id,
-        departmentId,
+        departments: { create: departmentIds.map((departmentId) => ({ departmentId })) },
         status: needsApproval ? "PENDING" : "APPROVED",
         type: input.type,
         category,
@@ -112,7 +115,7 @@ export const POST = withApi(async (req) => {
       title: row.isImportant ? `Important: ${row.title}` : `${label}: ${row.title}`,
       body: row.body,
       postId: row.id,
-      departmentId: row.departmentId,
+      departmentIds,
     });
   }
   return NextResponse.json({ post: toDTO(row, user) }, { status: 201 });

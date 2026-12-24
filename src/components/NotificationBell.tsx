@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { formatWhen } from "@/lib/post-meta";
+import Icon from "@/components/Icon";
+import TimeAgo from "@/components/TimeAgo";
 
 type Item = {
   id: string;
@@ -15,7 +16,11 @@ type Item = {
   createdAt: string;
 };
 
-export default function NotificationBell({ initialUnread }: { initialUnread: number }) {
+type Props = { initialUnread: number; variant?: "header" | "tab"; tabClass?: (active: boolean) => string };
+
+// Shown in the header on computers ("header") and in the bottom menu on phones ("tab").
+export default function NotificationBell({ initialUnread, variant = "header", tabClass }: Props) {
+  const isTab = variant === "tab";
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(initialUnread);
@@ -32,10 +37,12 @@ export default function NotificationBell({ initialUnread }: { initialUnread: num
   // Check for new notifications once a minute while the tab is visible.
   useEffect(() => {
     const t = setInterval(() => {
-      if (document.visibilityState === "visible") refreshCount();
+      // Only the bell that is on screen asks the server.
+      const onScreen = window.matchMedia("(min-width: 1024px)").matches !== isTab;
+      if (document.visibilityState === "visible" && onScreen) refreshCount();
     }, 60_000);
     return () => clearInterval(t);
-  }, [refreshCount]);
+  }, [refreshCount, isTab]);
 
   async function toggle() {
     const next = !open;
@@ -78,19 +85,22 @@ export default function NotificationBell({ initialUnread }: { initialUnread: num
   }
 
   return (
-    <div className="relative">
-      <button onClick={toggle} aria-label="Notifications" className="relative rounded-lg border border-white/20 px-2.5 py-1.5 text-sm text-white hover:bg-white/10">
-        🔔
+    <div className={isTab ? "flex flex-1" : "relative hidden lg:block"}>
+      <button onClick={toggle} aria-expanded={open} aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"} className={isTab ? tabClass?.(open) : "relative rounded-lg border border-white/20 px-2.5 py-1.5 text-sm text-white hover:bg-white/10"}>
+        <span className="relative block">
+          {isTab ? <Icon name="bell" className="h-6 w-6" /> : "🔔"}
         {unread > 0 && (
-          <span className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-red-500 px-1.5 text-center text-xs font-semibold leading-5 text-white">
+          <span className="absolute -right-3 -top-2.5 min-w-5 rounded-full bg-red-500 px-1.5 text-center text-xs font-semibold leading-5 text-white">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
+        </span>
+        {isTab && "Notifications"}
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-white text-slate-800 shadow-xl ring-1 ring-emerald-900/10">
+          <div className={`pop-in z-30 rounded-xl ${isTab ? "fixed inset-x-2 bottom-[4.25rem] mx-auto max-w-md" : "absolute right-0 mt-2 w-80"} bg-white text-slate-800 shadow-xl ring-1 ring-emerald-900/10`}>
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
               <p className="text-sm font-semibold text-emerald-950">Notifications</p>
               {unread > 0 && (
@@ -99,7 +109,7 @@ export default function NotificationBell({ initialUnread }: { initialUnread: num
                 </button>
               )}
             </div>
-            <div className="max-h-96 overflow-y-auto">
+            <div className="max-h-[min(24rem,60vh)] overflow-y-auto">
               {error ? (
                 <p className="p-4 text-sm text-red-600">Could not load notifications.</p>
               ) : items === null ? (
@@ -113,7 +123,7 @@ export default function NotificationBell({ initialUnread }: { initialUnread: num
                       <button onClick={() => openItem(n)} className={`block w-full px-4 py-3 text-left hover:bg-slate-50 ${n.readAt ? "" : "bg-lime-400/10"}`}>
                         <p className={`text-sm ${n.readAt ? "text-slate-700" : "font-semibold text-emerald-950"}`}>{n.title}</p>
                         {n.body && <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">{n.body}</p>}
-                        <p className="mt-1 text-xs text-slate-400">{formatWhen(n.createdAt)}</p>
+                        <p className="mt-1 text-xs text-slate-400"><TimeAgo iso={n.createdAt} /></p>
                       </button>
                     </li>
                   ))}

@@ -27,8 +27,6 @@ export default async function FeedPage({
   const feed = await listPosts({ user, type, category, departmentOnly, pinned: filtered ? "any" : "exclude" });
 
   const departments = await db.department.findMany({
-    // Employees may only choose their own department.
-    where: can({ id: user.id, role: user.role }, "post:approve") ? {} : { id: user.departmentId ?? -1 },
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   });
@@ -58,7 +56,7 @@ export default async function FeedPage({
             </Link>
           ))}
         </nav>
-        {canCompose && <Composer authorId={user.id} departments={departments} authorName={user.fullName} needsApproval={!can({ id: user.id, role: user.role }, "post:approve")} />}
+        {canCompose && <Composer authorId={user.id} ownDepartmentId={user.departmentId} departments={departments} authorName={user.fullName} needsApproval={!can({ id: user.id, role: user.role }, "post:approve")} />}
 
         {pinnedResult && pinnedResult.posts.length > 0 && (
           <div className="space-y-4">

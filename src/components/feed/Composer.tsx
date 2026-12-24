@@ -3,6 +3,7 @@
 import Avatar from "@/components/Avatar";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import DepartmentPicker from "./DepartmentPicker";
 import {
   ACCEPT_ATTR, CATEGORIES, CATEGORY_LABEL, MAX_FILES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES,
   POST_TYPES, TYPE_LABEL, type CategoryName, type PostTypeName,
@@ -10,7 +11,7 @@ import {
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
-export default function Composer({ authorId, authorName, needsApproval, departments }: { authorId: string; authorName: string; needsApproval?: boolean; departments: { id: number; name: string }[] }) {
+export default function Composer({ authorId, authorName, ownDepartmentId, needsApproval, departments }: { authorId: string; authorName: string; ownDepartmentId: number | null; needsApproval?: boolean; departments: { id: number; name: string }[] }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [type, setType] = useState<PostTypeName>("POST");
@@ -22,11 +23,26 @@ export default function Composer({ authorId, authorName, needsApproval, departme
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [open, setOpen] = useState(false); // starts as one line; the options appear after a click
   // Employees start on their own department, which publishes without approval.
-  const homeDepartment = needsApproval ? String(departments[0]?.id ?? "") : "";
-  const [departmentId, setDepartmentId] = useState(homeDepartment);
+  const homeDepartment = needsApproval && ownDepartmentId ? [ownDepartmentId] : [];
+  const [departmentIds, setDepartmentIds] = useState<number[]>(homeDepartment);
+  // Same rule as the server: only a post to just your own department skips approval.
+  const willWait = !!needsApproval && !(departmentIds.length === 1 && departmentIds[0] === ownDepartmentId);
 
   const needsTitle = type !== "POST";
+
+  function reset() {
+    setTitle("");
+    setBody("");
+    setImportant(false);
+    setFiles([]);
+    setType("POST");
+    setCategory("");
+    setDepartmentIds(homeDepartment);
+    setError(null);
+    setOpen(false);
+  }
 
   function addFiles(list: FileList | null) {
     if (!list) return;
@@ -64,7 +80,7 @@ export default function Composer({ authorId, authorName, needsApproval, departme
       if (category) fd.set("category", category);
       if (needsTitle) fd.set("title", title);
       fd.set("body", body);
-      if (departmentId) fd.set("departmentId", departmentId);
+      departmentIds.forEach((id) => fd.append("departmentId", String(id)));
       if (needsTitle && important) fd.set("isImportant", "true");
       files.forEach((f) => fd.append("files", f));
       const res = await fetch("/api/posts", { method: "POST", body: fd });
@@ -74,14 +90,8 @@ export default function Composer({ authorId, authorName, needsApproval, departme
         setError((fieldMsg as string) || data.error || "Could not publish. Please try again.");
         return;
       }
-      setTitle("");
-      setBody("");
-      setImportant(false);
-      setFiles([]);
-      setType("POST");
-      setCategory("");
-      setDepartmentId(homeDepartment);
-      setSent(!!needsApproval && !departmentId);
+      reset();
+      setSent(willWait);
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
@@ -90,8 +100,22 @@ export default function Composer({ authorId, authorName, needsApproval, departme
     }
   }
 
+  if (!open) {
+    return (
+      <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-emerald-900/10">
+        <div className="flex items-center gap-3">
+          <Avatar userId={authorId} name={authorName} className="h-10 w-10 bg-emerald-700 text-sm text-white" />
+          <button type="button" onClick={() => { setSent(false); setOpen(true); }} className="min-h-11 min-w-0 flex-1 rounded-full bg-slate-100 px-4 text-left text-sm text-slate-600 transition hover:bg-emerald-50">
+            Share something…
+          </button>
+        </div>
+        {sent && <p role="status" className="mt-2 px-1 text-sm text-emerald-700">Sent. It will appear once an admin approves it.</p>}
+      </div>
+    );
+  }
+
   return (
-    <form onSubmit={submit} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-900/10">
+    <form onSubmit={submit} className="fade-in rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-900/10">
       <div className="flex gap-3">
         <Avatar userId={authorId} name={authorName} className="h-10 w-10 bg-emerald-700 text-sm text-white" />
         <div className="min-w-0 flex-1 space-y-3">
@@ -105,6 +129,7 @@ export default function Composer({ authorId, authorName, needsApproval, departme
             />
           )}
           <textarea
+            autoFocus
             value={body}
             onChange={(e) => setBody(e.target.value)}
             maxLength={5000}
@@ -134,10 +159,7 @@ export default function Composer({ authorId, authorName, needsApproval, departme
                 <option key={t} value={t}>{TYPE_LABEL[t]}</option>
               ))}
             </select>}
-            <select aria-label="Who can see this" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="rounded-lg border border-emerald-900/15 bg-white px-2 py-1.5 text-sm">
-              <option value="">Visible to: All</option>
-              {departments.map((d) => <option key={d.id} value={d.id}>Only {d.name}</option>)}
-            </select>
+            <DepartmentPicker departments={departments} value={departmentIds} onChange={setDepartmentIds} />
             <select value={category} onChange={(e) => setCategory(e.target.value as CategoryName | "")} className="rounded-lg border border-emerald-900/15 bg-white px-2 py-1.5 text-sm">
               <option value="">{needsTitle ? "General (default)" : "No category"}</option>
               {CATEGORIES.map((c) => (
@@ -154,15 +176,17 @@ export default function Composer({ authorId, authorName, needsApproval, departme
             <button type="button" onClick={() => fileRef.current?.click()} className="rounded-lg border border-emerald-900/15 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
               Photo / Video
             </button>
+            <button type="button" onClick={reset} disabled={loading} className="ml-auto rounded-lg px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100">
+              Cancel
+            </button>
             <button
               type="submit"
               disabled={loading || !body.trim()}
-              className="ml-auto rounded-lg bg-lime-400 px-4 py-1.5 text-sm font-semibold text-emerald-950 transition hover:bg-lime-300 disabled:bg-slate-200 disabled:text-slate-600"
+              className="rounded-lg bg-lime-400 px-4 py-1.5 text-sm font-semibold text-emerald-950 transition hover:bg-lime-300 disabled:bg-slate-200 disabled:text-slate-600"
             >
-              {needsApproval && !departmentId ? (loading ? "Sending…" : "Submit for approval") : loading ? "Publishing…" : "Publish"}
+              {willWait ? (loading ? "Sending…" : "Submit for approval") : loading ? "Publishing…" : "Publish"}
             </button>
           </div>
-          {sent && <p role="status" className="text-sm text-emerald-700">Sent. It will appear to everyone once an admin approves it.</p>}
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         </div>
       </div>

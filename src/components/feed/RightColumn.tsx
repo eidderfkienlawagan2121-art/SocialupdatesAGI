@@ -1,4 +1,5 @@
 import Link from "next/link";
+import TimeAgo from "@/components/TimeAgo";
 import { requirePageUser } from "@/lib/guards";
 import { audience } from "@/lib/post-access";
 import AutoRefresh from "./AutoRefresh";
@@ -95,7 +96,7 @@ export default async function RightColumn() {
             {updates.map((u) => (
               <li key={u.id} className="text-sm">
                 <Link href={`/posts/${u.id}`} className="font-medium text-emerald-950 hover:underline">{u.title ?? u.body.slice(0, 60)}</Link>
-                <p className="text-xs text-slate-500" suppressHydrationWarning>{formatWhen(u.publishedAt.toISOString())}</p>
+                <p className="text-xs text-slate-500"><TimeAgo iso={u.publishedAt.toISOString()} /></p>
               </li>
             ))}
           </ul>

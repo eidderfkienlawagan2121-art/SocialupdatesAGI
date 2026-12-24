@@ -181,8 +181,8 @@ export default function UserManager({ users, departments, currentUserId }: Props
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-30 flex items-start justify-center overflow-y-auto bg-emerald-950/50 p-4 backdrop-blur-sm sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-emerald-900/10">
+    <div className="fade-in fixed inset-0 z-30 flex items-start justify-center overflow-y-auto bg-emerald-950/50 p-4 backdrop-blur-sm sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="pop-in w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-emerald-900/10">
         <h2 className="mb-4 text-lg font-semibold text-emerald-950">{title}</h2>
         {children}
       </div>

@@ -61,7 +61,7 @@ export default function ActionLoader() {
   const busy = state.phase === "busy";
   return (
     // While busy the screen is blocked, which also prevents double clicks.
-    <div className={`fixed inset-0 z-50 flex items-center justify-center ${busy ? "bg-emerald-950/30" : "pointer-events-none"}`}>
+    <div className={`fade-in fixed inset-0 z-50 flex items-center justify-center ${busy ? "bg-emerald-950/30" : "pointer-events-none"}`}>
       <div role="status" className="flex items-center gap-3 rounded-xl bg-white px-5 py-4 text-sm font-medium text-emerald-950 shadow-lg ring-1 ring-emerald-900/10">
         {busy ? (
           <span className="h-5 w-5 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" />

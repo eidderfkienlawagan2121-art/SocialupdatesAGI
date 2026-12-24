@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-type Props = { id: string; author: string; body: string; updatedAt: string; media: { id: string; kind: "IMAGE" | "VIDEO" }[] };
+type Props = { id: string; author: string; audience: string[]; body: string; updatedAt: string; media: { id: string; kind: "IMAGE" | "VIDEO" }[] };
 
-export default function ReviewCard({ id, author, body, updatedAt, media }: Props) {
+export default function ReviewCard({ id, author, audience, body, updatedAt, media }: Props) {
   const router = useRouter();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,7 +34,10 @@ export default function ReviewCard({ id, author, body, updatedAt, media }: Props
 
   return (
     <article className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-900/10">
-      <p className="text-sm font-semibold text-emerald-950">{author}</p>
+      <div>
+        <p className="text-sm font-semibold text-emerald-950">{author}</p>
+        <p className="text-xs text-slate-500">Visible to: {audience.length > 0 ? audience.join(", ") : "All"}</p>
+      </div>
       <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{body}</p>
       {media.map((m) =>
         m.kind === "IMAGE" ? (

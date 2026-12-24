@@ -69,9 +69,9 @@ To restore the original demo accounts (this erases ALL data): `npx prisma migrat
 6. In Prisma Studio, `activity_logs` shows `comment.create`, `comment.delete`, `post.pin`, `post.unpin`.
 
 ## Post approval, department posts and likes
-- Employee posts are saved as pending. Admins and Developers are notified and approve or reject them on `/approvals`, with an optional reason.
-- When an Employee edits a post, it goes back to pending and is unpinned.
-- A post can be visible to everyone or to one department. Employees can post only to their own department or to everyone.
+- Employee posts are saved as pending, except posts visible only to their own department, which publish right away. Admins and Developers are notified and approve or reject them on `/approvals`, with an optional reason.
+- When an Employee edits a post, it goes back to pending and is unpinned, unless only their own department can see it.
+- A post can be visible to everyone or to one or more departments. Employees can choose any departments; if the choice includes a department other than their own, the post needs approval.
 - Every signed-in user can like an approved post they can see.
 
 ### Manual test checklist

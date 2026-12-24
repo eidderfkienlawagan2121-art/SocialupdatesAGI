@@ -9,7 +9,7 @@ import { CATEGORIES, POST_TYPES, REACTIONS, type CategoryName, type PostDTO, typ
 
 export const postInclude = {
   author: { include: { department: true, role: true } },
-  department: true,
+  departments: { include: { department: true }, orderBy: { department: { name: "asc" } } },
   media: { orderBy: { position: "asc" } },
   likes: { select: { userId: true, reaction: true } },
   _count: { select: { comments: { where: { deletedAt: null } } } },
@@ -25,7 +25,7 @@ export function toDTO(row: PostRow, user: SessionUser): PostDTO {
     type: row.type,
     category: row.category,
     title: row.title,
-    audience: row.department?.name ?? null,
+    audience: row.departments.map((d) => d.department.name),
     status: row.status,
     rejectReason: row.rejectReason,
     body: row.body,
@@ -75,7 +75,7 @@ export async function listPosts(opts: {
   const where: Prisma.PostWhereInput = {
     deletedAt: null,
     AND: [audience(user)],
-    ...(opts.departmentOnly ? { departmentId: user.departmentId ?? -1 } : {}),
+    ...(opts.departmentOnly ? { departments: { some: { departmentId: user.departmentId ?? -1 } } } : {}),
     // Feeds show approved posts, plus your own that are still waiting or were rejected.
     OR: [{ status: "APPROVED" }, { authorId: user.id }],
     ...(category ? { category } : {}),

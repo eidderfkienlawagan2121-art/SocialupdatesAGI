@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function LogoutButton() {
+export default function LogoutButton({ className = "border-white/20 text-white hover:bg-white/10" }: { className?: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -21,7 +21,7 @@ export default function LogoutButton() {
     <button
       onClick={logout}
       disabled={loading}
-      className="rounded-lg border border-white/20 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-white/10 disabled:opacity-60"
+      className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition disabled:opacity-60 ${className}`}
     >
       {loading ? "Signing out…" : "Sign out"}
     </button>
